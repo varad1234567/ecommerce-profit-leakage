@@ -62,7 +62,7 @@ GROUP BY g.region, g.state;
 
 DROP VIEW IF EXISTS vw_sales_enriched;
 CREATE VIEW vw_sales_enriched AS
-SELECT d.full_date AS order_date, d.year, d.month, d.year_month, d.quarter, d.is_weekend,
+SELECT f.order_id, d.full_date AS order_date, d.year, d.month, d.year_month, d.quarter, d.is_weekend,
        g.region, g.state, p.category, p.sku, p.product_name, c.customer_segment, f.is_first_order,
        f.quantity, f.unit_price, f.returned_qty, f.restocked_qty, f.gross_sales, f.discount_amount,
        f.cogs, f.shipping_cost, f.refund_amount, f.net_profit

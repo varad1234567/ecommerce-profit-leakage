@@ -1,0 +1,47 @@
+{
+  "feature_columns": [
+    "category",
+    "region",
+    "customer_segment",
+    "quantity",
+    "unit_price",
+    "discount_pct",
+    "gross_sales",
+    "month",
+    "is_first_order"
+  ],
+  "categorical_columns": [
+    "category",
+    "region",
+    "customer_segment"
+  ],
+  "numeric_columns": [
+    "quantity",
+    "unit_price",
+    "discount_pct",
+    "gross_sales",
+    "month",
+    "is_first_order"
+  ],
+  "decision_threshold": 0.8109272836480808,
+  "split_dates": {
+    "train_start": "2024-01-01",
+    "train_end_inclusive": "2025-06-30",
+    "train_end_exclusive": "2025-07-01",
+    "validation_start": "2025-07-01",
+    "validation_end_inclusive": "2025-09-30",
+    "validation_end_exclusive": "2025-10-01",
+    "test_start": "2025-10-01",
+    "test_end_inclusive": "2025-12-31"
+  },
+  "library_versions": {
+    "python": "3.14.3",
+    "pandas": "2.3.3",
+    "numpy": "2.6.0",
+    "scikit_learn": "1.10.0",
+    "joblib": "1.6.0"
+  },
+  "seed": 42,
+  "model_version": "loss_line_risk_v1",
+  "classifier": "GradientBoostingClassifier"
+}
