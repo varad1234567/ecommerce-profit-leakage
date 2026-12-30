@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.test-deps/
+.env
+*.db
+*.sqlite*
+logs/
+data/raw/
+data/cleaned_*.csv
+models/*.joblib
+exports/powerbi/*.csv
