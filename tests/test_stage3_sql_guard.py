@@ -44,6 +44,14 @@ from ai.sql_guard import ALLOWED_RELATIONS, validate_sql
     "SELECT LOAD_FILE('/tmp/a') FROM vw_sales_enriched",
     "SELECT * FROM vw_sales_enriched WHERE x='a' #no",
     "SELECT CAST(net_profit AS BLOB) FROM vw_sales_enriched",
+    "SELECT * FROM vw_sales_enriched WHERE order_id IN (SELECT order_id FROM fact_sales)",
+    "SELECT * FROM vw_sales_enriched WHERE EXISTS (SELECT 1 FROM dim_customers)",
+    "SELECT (SELECT email FROM dim_customers LIMIT 1) FROM vw_sales_enriched",
+    "SELECT * FROM vw_sales_enriched LEFT JOIN dim_customers ON 1=1",
+    "SELECT * FROM vw_sales_enriched INNER JOIN fact_sales ON 1=1",
+    "SELECT * FROM vw_sales_enriched CROSS JOIN dim_customers",
+    "SELECT * FROM vw_sales_enriched NATURAL JOIN dim_products",
+    "SELECT CASE WHEN EXISTS (SELECT 1 FROM dim_customers) THEN 1 ELSE 0 END FROM vw_sales_enriched",
 ])
 def test_adversarial_queries_are_blocked(sql):
     result = validate_sql(sql, set(ALLOWED_RELATIONS))

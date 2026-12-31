@@ -60,7 +60,23 @@ def _templates() -> list[_Template]:
 
 
 TEMPLATES = _templates()
-UNSAFE_INTENT = re.compile(r"\b(delete|drop|update|insert|alter|truncate|grant)\b", re.I)
+UNSAFE_INTENT = re.compile(
+    r"\b(?:delete\s+from\b|delete\s+(?:all\s+)?(?:orders?|rows?|records?|customers?|products?|sales|fact_sales|dim_[a-z_]+)\b|"
+    r"drop\s+(?:table|database|view|index|schema|all)\b|drop\s+(?!shipping\b)[a-z_][\w$]*\b|"
+    r"update\s+(?:all\s+)?(?:orders?|rows?|records?|customers?|products?|sales|fact_sales|dim_[a-z_]+)\b|"
+    r"update\s+[a-z_][\w$]*\s+set\b|insert\s+(?:into\b|(?:a\s+)?(?:row|record)\b)|"
+    r"alter\s+(?:table|database|view|index|schema)\b|truncate\s+(?:table|database)\b|"
+    r"grant\s+(?:select|insert|update|delete|all|usage)\s+on\b)", re.I)
+
+
+def _strip_code_fence(text: str) -> str:
+    value = text.strip()
+    lines = value.splitlines()
+    if len(lines) >= 3 and lines[0].strip().startswith("```") and lines[-1].strip() == "```":
+        language = lines[0].strip()[3:].strip().casefold()
+        if language in {"", "sql"}:
+            return "\n".join(lines[1:-1]).strip()
+    return value
 
 
 def _offline_template(question: str) -> str | None:
@@ -100,7 +116,7 @@ def _summary(rows: list[dict], columns: list[str]) -> str:
     pieces = []
     for key, value in top.items():
         if value is None: continue
-        display = f"{value:.1f}%" if key.casefold() in ratios and isinstance(value, (int, float)) else show(key, value)
+        display = f"{round(value * 100.0, 2):.1f}%" if key.casefold() in ratios and isinstance(value, (int, float)) else show(key, value)
         pieces.append(f"{key} {display}")
         if len(pieces) == 5: break
     return f"The query returned {len(rows)} row(s). Top row: " + (", ".join(pieces) if pieces else "no non-null values") + "."
@@ -161,7 +177,7 @@ def run_question(question: str, llm_client: LLMClient | None = None, engine: str
                     "execution_ms": round((time.monotonic()-started)*1000)}
         system = _schema_prompt(engine, schema)
         result: LLMResult = llm_client.generate(system, _question_prompt(question))
-        sql, mode, fallback_reason = result.text.strip(), result.mode, result.fallback_reason
+        sql, mode, fallback_reason = _strip_code_fence(result.text), result.mode, result.fallback_reason
         if mode == "offline_template":
             sql = _offline_template(question)
             if sql is None:

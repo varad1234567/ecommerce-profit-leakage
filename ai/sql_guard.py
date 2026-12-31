@@ -115,18 +115,10 @@ def _relation_names(statement: Statement) -> tuple[set[str], str | None]:
         while i < len(tokens):
             tok = tokens[i]
             if tok.is_group:
-                if isinstance(tok, Parenthesis):
-                    scan(tok.tokens)
-                elif isinstance(tok, Identifier):
-                    for child in tok.tokens:
-                        if isinstance(child, Parenthesis):
-                            scan(child.tokens)
-                elif isinstance(tok, IdentifierList):
-                    for child in tok.get_identifiers():
-                        if isinstance(child, Identifier):
-                            for nested in child.tokens:
-                                if isinstance(nested, Parenthesis): scan(nested.tokens)
-            if tok.ttype in T.Keyword and tok.normalized in {"FROM", "JOIN"}:
+                # Every sqlparse group can contain a nested SELECT, including comparisons,
+                # CASE branches, function args, and scalar expressions.
+                scan(tok.tokens)
+            if tok.ttype in T.Keyword and (tok.normalized == "FROM" or tok.normalized == "JOIN" or tok.normalized.endswith(" JOIN")):
                 j = i + 1
                 while j < len(tokens) and (tokens[j].is_whitespace or tokens[j].ttype in T.Comment):
                     j += 1
@@ -228,7 +220,7 @@ def validate_sql(sql: str, allowed_relations: set[str] | frozenset[str] = ALLOWE
         return ValidationResult(False, "only SELECT or WITH queries are allowed", None)
     flat = list(_walk(statement.tokens))
     words = [tok.normalized.upper() for tok in flat if tok.ttype in T.Keyword]
-    if "WITH" in words and any(words[i + 1:i + 2] == ["RECURSIVE"] for i, word in enumerate(words) if word == "WITH"):
+    if "WITH RECURSIVE" in words or ("WITH" in words and any(words[i + 1:i + 2] == ["RECURSIVE"] for i, word in enumerate(words) if word == "WITH")):
         return ValidationResult(False, "WITH RECURSIVE is not allowed", None)
     blocked = next((word for word in words if word in BLOCKED_WORDS or word.split()[0] in BLOCKED_SETS), None)
     if blocked:

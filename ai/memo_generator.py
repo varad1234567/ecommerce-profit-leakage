@@ -195,7 +195,7 @@ def build_facts(filters: dict | None = None, db_path: str | Path | None = None, 
             _numeric_fact("simulator_delta", simulation["delta"], "dollars"),
             _numeric_fact("simulator_projected_net_profit", simulation["projected_net_profit"], "dollars"),
             _numeric_fact("simulator_margin_after_pct", simulation["margin_after_pct"] or 0.0, "percent"),
-            _numeric_fact("anomaly_count", len(anomalies), "anomalies"),
+            _fact("anomaly_count", len(anomalies), "count", f"{len(anomalies):,} anomalies"),
         ]
         tables = {
             "waterfall": [{"metric": item["key"], "fact": item} for item in items if item["key"] in
@@ -249,6 +249,8 @@ def build_facts(filters: dict | None = None, db_path: str | Path | None = None, 
                                "demand_unchanged_upper_bound": _text_fact("demand_unchanged_upper_bound", str(simulation["demand_unchanged_upper_bound"]).lower()),
                                "assumptions": simulation["assumptions"]},
                  "anomaly_note": "No anomalies matched the date and active region filters." if not anomalies else None,
+                 "anomaly_filter_note": "ml_anomalies are SKU/day/primary_region-grain; they are filtered by date and primary_region, not by category or customer segment." +
+                    (" The active category filter does not filter anomaly rows." if filters.get("category") else ""),
                  "rank_gap_fact": items[16],
                  "units_note": "Currency raw_value entries are dollars, not cents; SQL financial inputs remain integer cents."}
         # All numerical facts are also directly enumerable for callers and the verifier.

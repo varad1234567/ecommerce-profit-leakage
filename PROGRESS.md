@@ -89,3 +89,17 @@ Initial environment notes: the project directory was absent; the Windows `py` la
 - Real offline memo smoke check returned `status=ok`, `mode=offline_template`, `db_engine=sqlite`, `grounding_score=1.0`, 19,940 orders, 5 anomaly rows, and a 15.0% cap scenario.
 - The full test gate reruns the Stage 1 ETL integration test, which replaces the local ignored database and clears `ml_anomalies`. Restored its 5 Stage 2 anomaly rows with the existing Stage 2 detector; no Stage 2 source or model was changed.
 - **Not verified:** live Gemini execution (no key configured); MySQL execution/read-only account (127.0.0.1:3306 is unreachable). The numerical verifier establishes that a number exists in facts but cannot confirm semantic attribution to the correct metric.
+
+## Stage 3.1 — security and unit hotfix
+
+- [x] Recurse through all SQL token groups and recognize outer join variants
+- [x] Fix ratio summary scale, fenced LLM SQL, and unsafe-intent matching
+- [x] Correct anomaly-count grounding unit and document its filter grain
+- [x] Run full tests and commit before Stage 4
+
+### Stage 3.1 results
+
+- Added regressions for nested `WHERE`/`EXISTS`/scalar/`CASE` subqueries and LEFT, INNER, CROSS, and NATURAL joins; every forbidden relation was blocked.
+- Summary percentages now match `_api_money_rows()` after the same percent scaling and two-decimal conversion. A single surrounding SQL code fence is removed before SQL validation. “Drop Shipping” is accepted as category text while write-intent phrases remain refused before an LLM call.
+- Anomaly count facts use `unit=count` and labels such as `5 anomalies`. The memo facts explain that anomalies are date/primary-region filtered, not category filtered.
+- `py -m pytest -q`: **111 passed, 1 skipped, 1 third-party SDK deprecation warning**. Commit: `stage 3.1: fix sql guard bypasses and unit bugs`.

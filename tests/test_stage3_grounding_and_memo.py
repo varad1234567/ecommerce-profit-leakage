@@ -72,6 +72,27 @@ def test_no_figures_returns_none_score():
         "grounding_score": None, "flag": "no_figures_cited", "verified": [], "unverified": []}
 
 
+def test_anomaly_count_grounds_and_note_explains_category_grain():
+    facts = {"items": [{"key": "anomaly_count", "raw_value": 5, "unit": "count", "display": "5 anomalies"}]}
+    assert verify_numbers("There were 5 anomalies.", facts)["grounding_score"] == 1.0
+    result = build_facts(db_path=DB_PATH, engine="sqlite", filters={"category": "Electronics"})
+    assert "not by category" in result["anomaly_filter_note"]
+    assert "does not filter anomaly rows" in result["anomaly_filter_note"]
+
+
+def test_simulator_percentage_facts_preserve_their_scales():
+    facts = build_facts(db_path=DB_PATH, engine="sqlite")
+    simulator = facts["simulator"]
+    assert simulator["shipping_recovery_rate"]["raw_value"] == 50.0
+    assert 1.0 < simulator["margin_after_pct"]["raw_value"] < 1000.0
+    discount_spend = next(item["raw_value"] for item in facts["items"] if item["key"] == "discount_amount")
+    delta = simulator["delta"]["raw_value"]
+    assert simulator["discount_recovery_ratio"]["raw_value"] == pytest.approx(100.0 * delta / discount_spend)
+    anomaly_count = next(item for item in facts["items"] if item["key"] == "anomaly_count")
+    assert anomaly_count["unit"] == "count"
+    assert anomaly_count["display"] == f"{len(facts['ml_anomalies']):,} anomalies"
+
+
 def test_mocked_llm_fabrication_is_amber_and_script_is_escaped():
     fabricated = generate_memo(llm_client=TextLLM("## Executive Summary\nThe answer is $9,999,999."), db_path=DB_PATH, engine="sqlite")
     assert fabricated["mode"] == "llm"

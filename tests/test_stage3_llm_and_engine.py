@@ -4,8 +4,9 @@ from types import SimpleNamespace
 import pytest
 
 from ai.llm_client import GeminiClient, LLMResult, OfflineClient, create_llm_client
-from ai.nl_to_sql import PRESET_QUESTIONS, run_question
+from ai.nl_to_sql import PRESET_QUESTIONS, _api_money_rows, _summary, run_question
 from ai.sql_guard import validate_sql
+from backend.db import close_read_only, connect_read_only, select_rows
 
 ROOT = os.path.dirname(os.path.dirname(__file__))
 DB_PATH = os.path.join(ROOT, "data", "warehouse.db")
@@ -65,6 +66,34 @@ def test_unsafe_intent_does_not_call_llm():
     response = run_question("delete all orders", client, engine="sqlite", db_path=DB_PATH)
     assert response["validation_status"] == "refused_unsafe_intent"
     assert client.calls == []
+
+
+def test_drop_shipping_literal_is_not_refused_as_unsafe_intent():
+    response = run_question("Show sales for category Drop Shipping", OfflineClient(), engine="sqlite", db_path=DB_PATH)
+    assert response["validation_status"] == "ok"
+    assert "Drop Shipping" in response["generated_sql"]
+
+
+def test_surrounding_sql_markdown_fence_is_removed_before_validation():
+    client = FakeLLM("```sql\nSELECT SUM(net_profit) AS net_profit FROM vw_sales_enriched\n```")
+    response = run_question("What is the total profit?", client, engine="sqlite", db_path=DB_PATH)
+    assert response["validation_status"] == "ok"
+    assert not response["generated_sql"].startswith("```")
+    assert response["mode"] == "llm"
+
+
+@pytest.mark.parametrize("query,ratio_key", [
+    ("SELECT year_month, net_margin_pct FROM vw_monthly_margin_waterfall ORDER BY year_month LIMIT 1", "net_margin_pct"),
+    ("SELECT region, shipping_to_revenue_ratio FROM vw_regional_profitability ORDER BY region LIMIT 1", "shipping_to_revenue_ratio"),
+])
+def test_summary_percent_scale_matches_api_rows(query, ratio_key):
+    connection, _ = connect_read_only("sqlite", DB_PATH)
+    try:
+        columns, rows = select_rows(connection, "sqlite", query)
+        api_row = _api_money_rows(rows)[0]
+        assert f"{api_row[ratio_key]:.1f}%" in _summary(rows, columns)
+    finally:
+        close_read_only(connection, "sqlite")
 
 
 def test_all_preset_questions_run_offline_and_validate():
