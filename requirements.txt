@@ -6,3 +6,6 @@ uvicorn==0.34.0
 pydantic==2.10.6
 scikit-learn==1.10.0
 joblib==1.6.0
+sqlparse==0.5.3
+mysql-connector-python==9.5.0
+python-dotenv==1.2.3

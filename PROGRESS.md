@@ -60,3 +60,32 @@ Initial environment notes: the project directory was absent; the Windows `py` la
 - Added the pure integer-cent discount-cap and optional shipping-recovery simulator, with full-order shipping threshold lookup, half-up rounding, lost-order assumptions, and reported margin/recovery fields.
 - `py -m pytest -q`: 21 passed, 1 third-party AnyIO deprecation warning. The Stage 1 ETL and reconciliation were rerun after adding the non-PII order ID to `vw_sales_enriched`; all 20 planted events still survived.
 - `git diff --check` passed. MySQL remains unverified because localhost:3306 is unreachable.
+
+## Stage 3 — guarded AI and grounding
+
+- [x] Confirm Stages 1 and 2 are committed and existing tests pass
+- [x] Add dotenv-backed Gemini client with offline fallback
+- [x] Add token-aware SQL guard and adversarial tests
+- [x] Add introspected NL-to-SQL engine with read-only execution and deterministic offline presets
+- [x] Add filtered memo facts, simulator integration, grounded offline/LLM memo, and safe exports
+- [x] Add numerical grounding verifier and security tests
+- [x] Run Stage 3 gate, update results, and commit Stage 3
+
+### Stage 3 plan
+
+1. Pin `sqlparse`, implement the SQL validator and test its token, relation, function, and row-limit rules.
+2. Implement Gemini/offline clients and a schema-introspected, validated NL-to-SQL engine with read-only SQLite execution.
+3. Build dashboard-aligned memo facts, offline template, number verifier, escaped HTML, and export helpers.
+4. Add the required unit, adversarial, and mocked-LLM tests; run the complete test gate; record verified limits and commit.
+
+### Stage 3 results
+
+- Confirmed Stage 1 commit `a5013dd` and Stage 2 commit `dd7832e`; before Stage 3, the existing suite passed 21 tests.
+- Added dotenv-backed official Gemini SDK integration with a 20-second HTTP timeout, one transient retry, and a secret-safe offline fallback. No Gemini key was configured, so the live Gemini test was skipped; offline templates were exercised.
+- Added `sqlparse` token scanning with 40 adversarial cases, 13 valid-query cases, relation/CTE and function allowlists, Unicode/comment checks, semicolon handling, and top-level 100-row limit clamping.
+- All 8 canonical offline NL-to-SQL presets executed successfully against SQLite and passed `validate_sql()`. The live-schema prompt is built by introspecting all 5 allowlisted views. SQLite uses a read-only URI, `query_only`, and a five-second progress deadline.
+- Added parameterized filtered memo facts, date/region-aware anomaly facts, a fixed 15% discount-cap simulation, dollars-only currency facts, offline and mocked-LLM memos, safe HTML and CSV/Markdown exports, and unit-aware number verification.
+- Final full gate: `py -m pytest -q` — **97 passed, 1 skipped, 1 third-party Google SDK deprecation warning**. Targeted Stage 3 gate after restoring Stage 2 anomaly rows: **76 passed, 1 skipped**, same warning. `py -m compileall -q ai backend tests` and `git diff --check` passed.
+- Real offline memo smoke check returned `status=ok`, `mode=offline_template`, `db_engine=sqlite`, `grounding_score=1.0`, 19,940 orders, 5 anomaly rows, and a 15.0% cap scenario.
+- The full test gate reruns the Stage 1 ETL integration test, which replaces the local ignored database and clears `ml_anomalies`. Restored its 5 Stage 2 anomaly rows with the existing Stage 2 detector; no Stage 2 source or model was changed.
+- **Not verified:** live Gemini execution (no key configured); MySQL execution/read-only account (127.0.0.1:3306 is unreachable). The numerical verifier establishes that a number exists in facts but cannot confirm semantic attribution to the correct metric.
