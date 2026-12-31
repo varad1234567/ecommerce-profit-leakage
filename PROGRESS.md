@@ -103,3 +103,31 @@ Initial environment notes: the project directory was absent; the Windows `py` la
 - Summary percentages now match `_api_money_rows()` after the same percent scaling and two-decimal conversion. A single surrounding SQL code fence is removed before SQL validation. “Drop Shipping” is accepted as category text while write-intent phrases remain refused before an LLM call.
 - Anomaly count facts use `unit=count` and labels such as `5 anomalies`. The memo facts explain that anomalies are date/primary-region filtered, not category filtered.
 - `py -m pytest -q`: **111 passed, 1 skipped, 1 third-party SDK deprecation warning**. Commit: `stage 3.1: fix sql guard bypasses and unit bugs`.
+
+## Stage 4 — API, dashboard, docs
+
+- [x] Implement validated FastAPI endpoints and uniform error envelopes
+- [x] Build local Chart.js executive dashboard and accessible interactions
+- [x] Add Stage 4 API and browser smoke tests
+- [x] Measure warm dashboard endpoint latency
+- [x] Finalize docs and run gates
+- [x] Commit Stage 4
+
+### Stage 4 plan
+
+1. Build Pydantic request/response contracts, shared filter checks, rate limiting, and parameterized API queries over the read-only database helpers.
+2. Add dashboard tabs, local charting, AI and simulator interactions, exports, loading/error/empty states, and accessible modal behavior.
+3. Add API validation/error-envelope tests, browser smoke tests where Playwright/Chromium are available, and a 30-request-per-endpoint latency benchmark.
+4. Finalize definitions, decisions, Power BI notes, and README diagrams/limitations; run all gates and commit Stage 4.
+
+### Stage 4 results
+
+- Added FastAPI health, filter, KPI, waterfall, discount-band, region, SKU, anomaly, model-metrics, simulation, AI, export, and data-quality routes. JSON data responses carry `db_engine`; AI responses also carry `mode`. Downloads expose `X-DB-Engine`. Request validation, HTTP failures, and unexpected errors use the standard error envelope; unexpected responses do not include exception text.
+- API checks cover normal data and memo responses plus invalid dates/filters, SKU sort/order and pagination, simulation bounds, blank question, bad export format, missing metrics, rate limiting, file attachments, and secret-safe health output. `tests/test_stage4_api.py`: 12 passed.
+- Added a local Chart.js 4.6.4 dashboard with five keyboard-operable tabs, global filters, responsive charts/tables, AI preset and memo workflows, simulator controls, data-quality view, safe text rendering, and a focus-managed modal. Playwright 1.66.1 and Chromium 161.0.8219.4 were installed under the ignored `.test-deps` directory. Browser smoke: 2 passed, zero console/page errors. It exercised KPIs, filter requests, projected-profit slider updates, preset query results, unsafe-query refusal, memo grounding badge, export, and intercepted KPI rendering.
+- Browser checks found and fixed one issue: empty date controls were sent as empty strings in simulator/memo JSON filters. Blank controls are now omitted.
+- Warm in-process TestClient benchmark, 30 measured requests per endpoint (milliseconds, p50 / p95): health 0.92 / 1.38; filters 142.04 / 155.40; KPIs 86.00 / 96.86; waterfall 77.95 / 88.92; discount bands 72.94 / 85.66; regions 68.43 / 82.02; SKUs 195.23 / 215.05; anomalies 2.87 / 3.25; ML metrics 1.71 / 2.13; data quality 2.66 / 3.58. All returned HTTP 200 and all p95 values were below 500 ms on this local SQLite run.
+- Full gate: `py -m pytest -q` — **125 passed, 1 skipped, 2 dependency deprecation warnings** in 55.20 seconds. `py` launcher itself reports “No installed Python found”; commands used `C:\Users\Asus\AppData\Local\Programs\Python\Python314\python.exe` with `.test-deps` on `PYTHONPATH`.
+- The full test gate rebuilt the ignored SQLite warehouse. Current reconciliation reports zero row-accounting deltas and zero independent net-profit delta: pandas and database both total 251,774,611 cents ($2,517,746.11). Stage 1 latest logged accounting includes 20,300 raw / 19,940 loaded orders and 60,900 raw / 59,342 loaded order items.
+- Verified ignored artifacts: `models/risk_model.joblib`, `.env`, and `data/warehouse.db`. Added `README.md`, Mermaid ER and AI diagrams, setup/security/Power BI instructions, measured Stage 2 results and limitations, and finalized `docs/DEFINITIONS.md`, `docs/DECISIONS.md`, and `docs/powerbi.md`.
+- **Not verified:** live Gemini requests (no configured key); MySQL connectivity/read-only grants (local MySQL was unavailable). Browser smoke is verified only on local Chromium/SQLite, and the in-memory rate limiter is per process.

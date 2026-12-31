@@ -11,3 +11,7 @@
 - `is_first_order`: `1` if the order is that customer's earliest valid order chronologically (ordered by `order_date`, tie-break `order_id`), else `0`. Stored on `fact_sales` so views expose it without customer PII.
 - `net_profit = gross_sales - discount_amount - cogs - shipping_cost - refund_amount`, computed once in the ETL and read by every view.
 - `Net Margin % = net_profit / (gross_sales - discount_amount)`. Percentages are always recomputed from summed numerators and denominators, never averaged.
+- Dashboard filters apply to `order_date`, `region`, and `category` in `vw_sales_enriched`; ISO date boundaries are inclusive. KPI month-over-month deltas compare the latest month in the filtered result with the immediately preceding calendar month, and are null when that prior month has no rows.
+- API currency values are dollars rounded to two decimals after integer-cent aggregation. API percentage values are percentage points (for example, `12.5` means 12.5%), except simulator `recovery_pct_of_discount_spend`, which is a ratio in `[0,1]` and must be multiplied by 100 for display.
+- `ml_anomalies` rows are SKU/day/primary-region grain. Date and region filters apply; category does not, so the API exposes a note when a category filter is selected.
+- A successful data endpoint includes `db_engine`. AI results additionally include `mode` (`offline_template` or `llm`). Errors return a stable error code, user-safe message, and opaque correlation ID; validation errors may include field-level messages.
